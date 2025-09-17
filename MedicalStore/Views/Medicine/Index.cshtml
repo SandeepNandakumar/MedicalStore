@@ -1,0 +1,67 @@
+﻿@model List<MedicalStore.Models.Medicine>
+@{
+    ViewData["Title"] = "My Medicines";
+}
+
+<h2 class="mb-3">My Medicines</h2>
+
+<div class="d-flex justify-content-between mb-3">
+    <!-- Search form -->
+    <form method="get" asp-action="Index" class="d-flex">
+        <input type="text" name="search" class="form-control me-2" value="@ViewBag.Search" placeholder="Search by name">
+        <button class="btn btn-primary">Search</button>
+    </form>
+
+    <div>
+        <a asp-action="Create" class="btn btn-success">Add Medicine</a>
+    </div>
+</div>
+
+<!-- Success message -->
+@if (ViewBag.SuccessMessage != null)
+{
+    <div class="alert alert-success">@ViewBag.SuccessMessage</div>
+}
+
+<!-- Medicines table -->
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Stock</th>
+            <th>Description</th>
+            <th>Date Added</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var med in Model)
+        {
+            <tr>
+                <td>@med.Name</td>
+                <td>@med.Stock</td>
+                <td>@med.Description</td>
+                <td>@med.DateAdded.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@med.Id" class="btn btn-warning btn-sm">Edit</a>
+                    <a asp-action="Delete" asp-route-id="@med.Id" class="btn btn-danger btn-sm">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Pagination -->
+@if (ViewBag.TotalPages > 1)
+{
+    <nav>
+        <ul class="pagination">
+            @for (int i = 1; i <= ViewBag.TotalPages; i++)
+            {
+                <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
