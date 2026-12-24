@@ -1,4 +1,5 @@
 ﻿using System;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 
 namespace MedicalStore.Models
@@ -7,19 +8,22 @@ namespace MedicalStore.Models
     {
         public int Id { get; set; }
 
-        [Required(ErrorMessage = "Medicine name is required")]
-        [StringLength(100, ErrorMessage = "Medicine name cannot exceed 100 characters")]
-        public string Name { get; set; }
+        [Required]
+        [StringLength(100)]
+        public string Name { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Stock is required")]
-        [Range(0, int.MaxValue, ErrorMessage = "Stock must be a non-negative number")]
-        public int Stock { get; set; }
+        [Required]
+        [StringLength(50)]
+        public string Category { get; set; } = string.Empty;
 
-        [StringLength(500, ErrorMessage = "Description cannot exceed 500 characters")]
-        public string? Description { get; set; }   
+        [Precision(18, 2)]
+        [Range(typeof(decimal), "0.0000000000000000000000000001", "79228162514264337593543950335", ErrorMessage = "Price must be greater than zero.")]
+        public decimal Price { get; set; }
 
-        public DateTime DateAdded { get; set; }
+        [Range(0, int.MaxValue)]
+        public int Quantity { get; set; }
 
-        public int UserId { get; set; }      
+        [Required]
+        public DateTime ExpiryDate { get; set; }
     }
 }

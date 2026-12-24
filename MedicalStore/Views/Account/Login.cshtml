@@ -1,25 +1,44 @@
-﻿@model MedicalStore.Models.LoginViewModel
+@* This view uses the LoginViewModel expected by AccountController.Login. *@
+@model MedicalStore.Controllers.LoginViewModel
 
-<h2>Login</h2>
+@{
+    ViewData["Title"] = "Login";
+}
 
-<form asp-action="Login" method="post">
-    <div class="mb-3">
-        <label asp-for="Email"></label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h1 class="h3 mb-3">Log In</h1>
+
+                @* This form posts credentials and validation results to the Login action. *@
+                <form asp-controller="Account" asp-action="Login" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    @* asp-for binds each input to its model property; field errors appear beside the input. *@
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" type="email" autocomplete="email" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" type="password" autocomplete="current-password" />
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+
+                    @* Keep the requested local destination when the form is submitted. *@
+                    <input asp-for="ReturnUrl" type="hidden" />
+
+                    <button type="submit" class="btn btn-primary">Log In</button>
+                </form>
+
+                <p class="mt-3 mb-0">
+                    Don't have an account?
+                    <a asp-controller="Account" asp-action="Register">Register</a>
+                </p>
+            </div>
+        </div>
     </div>
-
-    <div class="mb-3">
-        <label asp-for="Password"></label>
-        <input asp-for="Password" type="password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-    <div class="text-danger">
-        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
-    </div>
-
-
-    <button type="submit" class="btn btn-primary">Log In</button>
-</form>
-
-<p>Don't have an account? <a asp-action="Register">Sign Up</a></p>
+</div>

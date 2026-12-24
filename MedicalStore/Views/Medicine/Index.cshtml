@@ -1,67 +1,129 @@
-﻿@model List<MedicalStore.Models.Medicine>
+﻿@model IEnumerable<MedicalStore.Models.Medicine>
+
 @{
-    ViewData["Title"] = "My Medicines";
+    ViewData["Title"] = "Medicine Inventory";
+    var searchString = Context.Request.Query["searchString"].ToString();
 }
 
-<h2 class="mb-3">My Medicines</h2>
-
-<div class="d-flex justify-content-between mb-3">
-    <!-- Search form -->
-    <form method="get" asp-action="Index" class="d-flex">
-        <input type="text" name="search" class="form-control me-2" value="@ViewBag.Search" placeholder="Search by name">
-        <button class="btn btn-primary">Search</button>
-    </form>
-
-    <div>
-        <a asp-action="Create" class="btn btn-success">Add Medicine</a>
-    </div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Medicine Inventory</h1>
+    <a asp-controller="Medicine" asp-action="Create" class="btn btn-primary">Add Medicine</a>
 </div>
 
-<!-- Success message -->
-@if (ViewBag.SuccessMessage != null)
+@* TempData carries the success message across the redirect; Razor safely HTML-encodes the displayed text. *@
+@if (TempData["SuccessMessage"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
 {
-    <div class="alert alert-success">@ViewBag.SuccessMessage</div>
+    <div class="alert alert-success" role="alert">
+        @successMessage
+    </div>
 }
 
-<!-- Medicines table -->
-<table class="table table-bordered table-striped">
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Stock</th>
-            <th>Description</th>
-            <th>Date Added</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var med in Model)
-        {
-            <tr>
-                <td>@med.Name</td>
-                <td>@med.Stock</td>
-                <td>@med.Description</td>
-                <td>@med.DateAdded.ToString("dd/MM/yyyy HH:mm")</td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@med.Id" class="btn btn-warning btn-sm">Edit</a>
-                    <a asp-action="Delete" asp-route-id="@med.Id" class="btn btn-danger btn-sm">Delete</a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+@* This GET form sends searchString in the URL so the Index action can filter medicines. *@
+@* The query-string value keeps the search visible; Clear links to Index without a search term. *@
+<form asp-controller="Medicine" asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-12 col-md">
+        <input type="text" id="searchString" name="searchString" value="@searchString"
+               class="form-control" placeholder="Search by medicine name or category..." />
+    </div>
+    <div class="col-6 col-md-auto">
+        <button type="submit" class="btn btn-primary w-100">Search</button>
+    </div>
+    <div class="col-6 col-md-auto">
+        <a asp-controller="Medicine" asp-action="Index" class="btn btn-outline-secondary w-100">Clear</a>
+    </div>
+</form>
 
-<!-- Pagination -->
-@if (ViewBag.TotalPages > 1)
+@* The controller calculates these ViewBag values from the complete inventory, not just the search results. *@
+@if ((int)ViewBag.LowStockCount > 0)
 {
-    <nav>
-        <ul class="pagination">
-            @for (int i = 1; i <= ViewBag.TotalPages; i++)
+    @* Show the warning only when the complete inventory has low-stock medicines. *@
+    <div class="alert alert-warning" role="alert">
+        <strong>Low stock:</strong> @ViewBag.LowStockCount medicine(s) have a quantity of 5 or less.
+        <ul class="mb-0">
+            @foreach (string medicineName in ViewBag.LowStockNames)
             {
-                <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
-                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
-                </li>
+                <li>@medicineName</li>
             }
         </ul>
-    </nav>
+    </div>
+}
+
+@* The controller calculates expired medicines from the full inventory; show this alert only when the count is above zero. *@
+@if ((int)ViewBag.ExpiredCount > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@ViewBag.ExpiredCount medicine(s) have expired:</strong>
+        <ul class="mb-0">
+            @foreach (string medicineName in ViewBag.ExpiredNames)
+            {
+                <li>@medicineName</li>
+            }
+        </ul>
+    </div>
+}
+
+@* This full-inventory count controls whether medicines expiring today or within 30 days are reported. *@
+@if ((int)ViewBag.ExpiringSoonCount > 0)
+{
+    <div class="alert alert-warning" role="alert">
+        @ViewBag.ExpiringSoonCount medicine(s) are expiring today or within the next 30 days.
+        @* These names come from the controller's complete-inventory list, not the filtered table model. *@
+        <ul class="mb-0">
+            @foreach (string medicineName in ViewBag.ExpiringSoonNames)
+            {
+                <li>@medicineName</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Expiry Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var medicine in Model)
+                {
+                    @* Highlight each row when its quantity meets the low-stock condition. *@
+                    <tr class="@(medicine.Quantity <= 5 ? "table-warning" : "")">
+                        <td>@medicine.Id</td>
+                        <td>@medicine.Name</td>
+                        <td>@medicine.Category</td>
+                        <td>@medicine.Price.ToString("F2")</td>
+                        <td>
+                            @medicine.Quantity
+                            @if (medicine.Quantity <= 5)
+                            {
+                                @* Show a badge beside the quantity for low-stock medicines. *@
+                                <span class="badge bg-warning text-dark">Low Stock</span>
+                            }
+                        </td>
+                        <td>@medicine.ExpiryDate.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <a asp-controller="Medicine" asp-action="Edit" asp-route-id="@medicine.Id">Edit</a> |
+                            <a asp-controller="Medicine" asp-action="Details" asp-route-id="@medicine.Id">Details</a> |
+                            <a asp-controller="Medicine" asp-action="Delete" asp-route-id="@medicine.Id">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        There are no medicines in the inventory yet.
+    </div>
 }

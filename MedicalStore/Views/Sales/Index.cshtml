@@ -1,0 +1,69 @@
+@using System.Collections.Generic
+@* This view receives the list of Sale records returned by SalesController.Index. *@
+@model IEnumerable<MedicalStore.Models.Sale>
+
+@{
+    ViewData["Title"] = "Sales History";
+    var medicineNames = (Dictionary<int, string>)ViewBag.MedicineNames;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Sales History</h1>
+    <a asp-controller="Sales" asp-action="Create" class="btn btn-primary">New Sale</a>
+</div>
+
+@* TempData carries the success message across the redirect so this page can show it once. *@
+@if (TempData["SuccessMessage"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Sale ID</th>
+                    <th>Medicine Name</th>
+                    <th>Quantity Sold</th>
+                    <th>Unit Price</th>
+                    <th>Total Amount</th>
+                    <th>Sale Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sale in Model)
+                {
+                    <tr>
+                        <td>@sale.Id</td>
+                        @* Use the sale's MedicineId to look up its name; show a fallback if it is missing. *@
+                        <td>
+                            @if (medicineNames.TryGetValue(sale.MedicineId, out var medicineName))
+                            {
+                                @medicineName
+                            }
+                            else
+                            {
+                                <span>Medicine not found</span>
+                            }
+                        </td>
+                        <td>@sale.QuantitySold</td>
+                        <td>@sale.UnitPrice.ToString("C2")</td>
+                        <td>@sale.TotalAmount.ToString("C2")</td>
+                        <td>@sale.SaleDate.ToString("dd MMM yyyy, hh:mm tt")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        No sales recorded yet.
+    </div>
+}
